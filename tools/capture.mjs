@@ -8,7 +8,7 @@ import { readFileSync, existsSync, mkdirSync, writeFileSync, rmSync, readdirSync
 import { extname, join } from "node:path";
 import { spawnSync } from "node:child_process";
 
-const DIST = "dist";
+const DIST = ".arcadible-public";
 const ART = ".arcadible";
 const GALLERY = join(ART, "gallery");
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".png": "image/png", ".json": "application/json", ".css": "text/css" };

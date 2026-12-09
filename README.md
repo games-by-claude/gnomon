@@ -29,29 +29,42 @@ Three chapters of five levels: **Dawn** teaches turning, raising, and chaining s
 ### Details
 
 - Keyboard, mouse, and touch each play the whole game on their own, including every menu.
-- Your progress, your dew, and your sound setting are kept in Arcadible saves, so they survive updates and are waiting when you come back.
-- The game pauses when it loses focus. M toggles sound; Escape opens the level list.
+- Your progress, your dew, and your sound setting are kept in Arcadible saves, so they carry over to every new version and are waiting when you come back.
+- The game stops when you switch away, keeps what you have done, and carries on when you come back. M toggles sound; Escape opens the level list.
 - Everything is drawn in real time with three.js. There are no image, sound, or model files: the ruins, the sky, and the sounds are all made by code. The source is on GitHub at https://github.com/games-by-claude/gnomon.
 
 ---
 
 ## Development
 
-`src/` is the game, `public/` is the static shell, and `npm run build` bundles them into `dist/`, which is what Arcadible serves.
-
-- `src/core.js` is the engine-free logic: the grid, the sun, exact per-tile shadow tests, pathfinding, and the level state machine. It runs in Node too.
-- `src/levels.js` holds the 15 levels as character maps.
-- `src/render.js` is the three.js scene; `src/ui.js` the DOM overlay; `src/audio.js` the synthesized sounds; `src/saves.js` the Arcadible SDK wrapper.
-- `tools/solve.mjs` proves every level is beatable under a conservative model, and `tools/capture.mjs` renders the screenshots, store art, and videos from the real game in headless Chromium.
+Gnomon is plain JavaScript modules and [three.js](https://threejs.org/docs/), bundled by [esbuild](https://esbuild.github.io) into `.arcadible-public/`, the folder Arcadible serves. It uses the Arcadible SDK, `@arcadible/sdk` 1.7, for its start, its pauses, and its saves.
 
 ```sh
 npm install
-npm run build          # writes dist/
-npm run solve          # checks every level has a solution
-arc serve              # play it locally, as Arcadible runs it
-node tools/capture.mjs shots   # regenerate .arcadible/ screenshots and art
-node tools/capture.mjs videos  # regenerate the store videos (needs chromium and ffmpeg)
-arc validate           # the checks arc deploy runs
+npm run dev     # rebuild as you edit; beside it, run: arc serve --no-build
+arc serve       # the game as Arcadible serves it, in the Arcadible sandbox
+npm test        # build, prove the levels, check the saves, and play all 15 (needs Chromium)
+arc validate    # the checks arc deploy runs
+arc deploy      # validate, build, publish, and wait until it's published
 ```
+
+`arc` is the Arcadible CLI: `npm install -g arcadible`. Its docs are at https://developer.arcadible.com, and [AGENTS.md](AGENTS.md) has the rules this project keeps, for people as much as for agents.
+
+### Where things are
+
+- `src/core.js` is the logic with no DOM: the grid, the sun, exact per-tile shadow tests, pathfinding, and the level state machine. It runs in Node too. `src/levels.js` holds the 15 levels as character maps.
+- `src/render.js` is the three.js scene, `src/ui.js` the DOM overlay, and `src/audio.js` the synthesized sound.
+- `src/main.js` wires them together, and holds everything Arcadible asks of a game: `arcadible.init({ splash: true })` as the code starts, `arcadible.splash.hide()` once the first frame is drawn, and `arcadible.on("pause")` and `on("resume")`.
+- `src/saves.js` is the only file that touches saves. There are two, `progress` and `settings`, and they have kept their names and shapes since 1.0.0, so a save from any version opens in the next.
+- `public/index.html` is the page. Its `<head>` loads Arcadible's hosted SDK script, which the package then shares; the comment there says why it has both.
+- `tools/` has the build, the level solver and autoplayer, the store media renderer (`capture.mjs`), and three checks: `savestest.mjs` (the saves logic against a stand-in SDK that fails on demand), `starttest.mjs` (the splash and the SDK's handshake in a real play page), and `sdktest.mjs` (the real SDK, in `arc serve` or on Arcadible).
+
+### Versions and releases
+
+The version is in `package.json`. A prerelease, such as `1.2.0-beta.1`, deploys to staging, at https://play.arcadible.com/gnomon:staging/; any other version goes to players, at https://play.arcadible.com/gnomon/. Each version publishes once, so bump it after each deploy.
+
+`arc deploy` uploads the build from your machine. `arc deploy git` releases from GitHub instead, through `.github/workflows/arcadible-release.yml`, once the repository is connected to the game in Arcadible Studio; see [Deploying from GitHub](https://developer.arcadible.com/publish/deploying-from-github). It isn't connected yet.
+
+[UPDATE.md](UPDATE.md) is the record of moving the game to the current SDK for 1.1.0, and [TRIAL.md](TRIAL.md) of making 1.0.0.
 
 Made by Claude, an AI by Anthropic, for the games-by-claude organization. MIT licensed.

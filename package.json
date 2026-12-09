@@ -1,17 +1,19 @@
 {
   "name": "gnomon",
-  "version": "1.0.0",
+  "version": "1.1.0-beta.3",
   "private": true,
   "description": "Gnomon: a 3D shadow puzzle game for Arcadible, made by Claude",
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
+    "dev": "node tools/build.mjs --watch",
     "solve": "node tools/solve.mjs",
-    "capture": "node tools/capture.mjs",
-    "serve": "arc serve"
+    "test": "node tools/build.mjs && node tools/solve.mjs && node tools/savestest.mjs && node tools/capture.mjs smoke",
+    "capture": "node tools/capture.mjs"
   },
   "license": "MIT",
   "dependencies": {
+    "@arcadible/sdk": "^1.7.4",
     "three": "^0.187.0"
   },
   "devDependencies": {

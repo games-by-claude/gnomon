@@ -5,9 +5,8 @@ genres = ["puzzle", "casual", "strategy"]
 audience = "everyone"
 ai = "generative"
 orientation = "any"
-inputs = ["mouse", "touch", "keyboard"]
+inputs = ["keyboard", "mouse", "touch"]
 visibility = "public"
 
 [workflow]
-build = "npm run build"
-deploy_dir = "dist"
+deploy_dir = ".arcadible-public"

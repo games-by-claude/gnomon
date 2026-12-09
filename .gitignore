@@ -13,5 +13,11 @@ node_modules/
 # Arcadible
 
 .arc/
-dist/
+
+# Build
+
+.arcadible-public/
+
+# The capture tool's scratch frames
+
 .arcadible/_work/

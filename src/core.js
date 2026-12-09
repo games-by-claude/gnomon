@@ -228,19 +228,41 @@ export function pathTo(parents, target) {
   return path;
 }
 
+// Compares two semver versions: -1, 0, or 1. A prerelease sorts before its
+// release, and its dot-separated parts compare as numbers where both are
+// (beta.10 is after beta.2). Build metadata (+…) is ignored.
 export function compareSemver(a, b) {
-  const pa = String(a).split("-");
-  const pb = String(b).split("-");
-  const na = pa[0].split(".").map(Number);
-  const nb = pb[0].split(".").map(Number);
+  const [ra, pa] = splitVersion(a);
+  const [rb, pb] = splitVersion(b);
   for (let i = 0; i < 3; i++) {
-    const d = (na[i] || 0) - (nb[i] || 0);
+    const d = (Number(ra[i]) || 0) - (Number(rb[i]) || 0);
     if (d) return d < 0 ? -1 : 1;
   }
-  if (pa[1] && !pb[1]) return -1;
-  if (!pa[1] && pb[1]) return 1;
-  if (pa[1] && pb[1]) return pa[1] < pb[1] ? -1 : pa[1] > pb[1] ? 1 : 0;
+  if (pa.length && !pb.length) return -1;
+  if (!pa.length && pb.length) return 1;
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    if (pa[i] === undefined) return -1;
+    if (pb[i] === undefined) return 1;
+    const na = /^\d+$/.test(pa[i]);
+    const nb = /^\d+$/.test(pb[i]);
+    if (na && nb) {
+      const d = Number(pa[i]) - Number(pb[i]);
+      if (d) return d < 0 ? -1 : 1;
+    } else if (na !== nb) {
+      return na ? -1 : 1;
+    } else if (pa[i] !== pb[i]) {
+      return pa[i] < pb[i] ? -1 : 1;
+    }
+  }
   return 0;
+}
+
+function splitVersion(v) {
+  const text = String(v).split("+")[0];
+  const dash = text.indexOf("-");
+  const release = (dash < 0 ? text : text.slice(0, dash)).split(".");
+  const pre = dash < 0 ? [] : text.slice(dash + 1).split(".");
+  return [release, pre];
 }
 
 export class Game {

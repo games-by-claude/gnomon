@@ -1,4 +1,4 @@
-// DOM overlay: HUD, title, level select, win and pause panels, toasts.
+// DOM overlay: HUD, title, level select, and win panels, toasts.
 // Everything is a real button, so keyboard, mouse, and touch all work.
 const CSS = `
 #ui { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
@@ -120,20 +120,12 @@ export function createUI(handlers) {
   winScreen.appendChild(wp);
   root.appendChild(winScreen);
 
-  // Pause panel
-  const pauseScreen = el("div", "screen hidden");
-  const pp = el("div", "panel");
-  const resumeBtn = btn("Resume", "primary", () => handlers.onResume());
-  pp.append(el("h2", "", "Paused"), resumeBtn);
-  pauseScreen.appendChild(pp);
-  root.appendChild(pauseScreen);
-
   // Toast
   const toast = el("div", "toast hidden");
   root.appendChild(toast);
   let toastTimer = 0;
 
-  const screens = [titleScreen, levelScreen, winScreen, pauseScreen];
+  const screens = [titleScreen, levelScreen, winScreen];
   function show(screen) {
     for (const s of screens) s.classList.toggle("hidden", s !== screen);
     if (screen) {
@@ -188,9 +180,6 @@ export function createUI(handlers) {
       winDots.classList.toggle("hidden", !dewMax);
       nextBtn.classList.toggle("hidden", !hasNext);
       show(winScreen);
-    },
-    showPause() {
-      show(pauseScreen);
     },
     hideScreens() {
       show(null);

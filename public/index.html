@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#f0b070">
 <title>Gnomon</title>
+<!--
+  The Arcadible SDK. The game imports the package, @arcadible/sdk, and this
+  hosted copy, which Arcadible and arc serve serve, runs first and is the one
+  `arcadible` object they share. It's here so the SDK says hello to the play
+  page while game.js is still loading: the page keeps its splash up only for
+  a game it heard from before this page's load, and saves are the play page's
+  only if it answers within a second of that hello. Under any other server
+  this path isn't found, and the package stands alone.
+-->
+<script src="/arcadible/lib/sdk.v1.js"></script>
 <style>
   :root {
     --safe-top: env(safe-area-inset-top, 0px);
@@ -23,25 +33,33 @@
     color: #fff8ea;
   }
   #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+  /* The page's own loading screen, under Arcadible's splash: seen only where
+     there's no splash (off Arcadible), or if it comes down before the first
+     frame. It also says so, with a way to retry, if the game can't start. */
   #loading {
     position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
     background: linear-gradient(180deg, #f6c58a 0%, #ec9f6a 55%, #b86a5a 100%); color: #3a2634; z-index: 10;
-    transition: opacity 0.5s; gap: 18px;
+    gap: 18px; padding: 24px; text-align: center;
   }
-  #loading.gone { opacity: 0; pointer-events: none; }
   #loading .sun {
     width: 72px; height: 72px; border-radius: 50%; background: #fff2c0;
     box-shadow: 0 0 40px 10px rgba(255, 236, 170, 0.8); animation: rise 1.6s ease-in-out infinite alternate;
   }
   #loading .post { width: 10px; height: 120px; background: #3a2634; border-radius: 3px; margin-top: -40px; transform: skewX(-12deg); opacity: .85; }
   #loading .t { font-size: 15px; letter-spacing: .25em; text-transform: uppercase; opacity: .8; }
+  #loading button {
+    min-width: 44px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px;
+    background: #3a2634; color: #fff8ea; font: inherit; font-weight: 700; cursor: pointer;
+  }
+  #loading button[hidden] { display: none; }
+  #loading.failed .sun { animation: none; }
+  #loading.failed .t { letter-spacing: 0; text-transform: none; font-size: 17px; opacity: 1; }
   @keyframes rise { from { transform: translateY(8px); } to { transform: translateY(-8px); } }
 </style>
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="Gnomon"></canvas>
-<div id="loading" aria-live="polite"><div class="sun"></div><div class="post"></div><div class="t" id="loading-text">Loading</div></div>
-<script src="/arcadible/sdk/v1.js"></script>
+<div id="loading" aria-live="polite"><div class="sun"></div><div class="post"></div><div class="t" id="loading-text">Loading</div><button type="button" id="loading-retry" hidden>Try again</button></div>
 <script type="module" src="./game.js"></script>
 </body>
 </html>
