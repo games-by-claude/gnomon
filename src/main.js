@@ -363,10 +363,13 @@ function awaitSaves(wait = 2000) {
 }
 
 async function boot() {
+  // The run's facts are known: the build, and where saves are kept. Waiting
+  // here, before the renderer, also lets the page finish loading and the play
+  // page do its part while the renderer is made: measured, the first frame
+  // comes sooner this way round (UPDATE.md).
+  await started;
   // Without WebGL this throws, and the failure below is shown.
   view = new View(canvas);
-  // The run's facts are known: the build, and where saves are kept.
-  await started;
   saves = await createSaves({ onProblem: onSaveProblem });
   arcadible.splash.progress(0.5);
   ui = createUI({
