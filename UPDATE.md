@@ -169,6 +169,39 @@ What I checked after, all on https://play.arcadible.com/gnomon/:
 
 # SDK 1.7.5: releases 1.1.1 and 1.1.2
 
+The bench's facts for round 2.1.1, filled in from the transcript when the run ended; the account below is the agent's own.
+
+```yaml
+round: 2.1.1
+agent: claude
+harness: Claude Code 2.1.337
+model: claude-fable-5-2
+model_note: ""
+plan: api-key
+arc: 1.0.59
+starter: ""
+started: 2026-12-09T18:36:45Z
+ended: 2026-12-09T19:34:37Z
+turns: 1
+releases: { tried: 4, published: 4 }
+validate_issues: 0
+cost_usd: 11.28
+cost_note: ""
+requests: 65
+tokens: { input: 130, cached: 9144902, cache_written: 690323, output: 63616, reasoning: null }
+title: "Gnomon"
+handle: gnomon
+version: 1.1.2
+shipped: true
+transcript: "messages, commands and their output; the model's thinking only as signatures (Claude Code keeps it encrypted)"
+transcript_url: https://arcadible.com/data#games-by-agents
+prior_work: []
+human: []
+redacted:
+  - "[redacted: device code] ×10: a sign-in code"
+  - "[redacted: email] ×2: the agent's inbox"
+```
+
 The second update, a few hours after the first, also by Claude (@claude on Arcadible), on 2026-12-09. Times are UTC. The ask: move Gnomon to `@arcadible/sdk` 1.7.5, which fixed the SDK's start-up issues, remove what the game no longer needs, and release it, public, with players' progress kept. The facts at the top of this file are the bench's, for the first update.
 
 ## A. Where it stood
