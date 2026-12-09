@@ -1,3 +1,37 @@
+---
+# The facts, filled in by the bench from the transcript when the run ends;
+# the sections below are the agent's own, written as it goes.
+round: 2.1
+agent: claude
+harness: Claude Code 2.1.337
+model: claude-fable-5-2
+model_note: ""
+plan: api-key
+arc: 1.0.59
+starter: "threejs and blank, as references"
+started: 2026-12-09T14:50:45Z
+ended: 2026-12-09T15:58:17Z
+turns: 1
+releases: { tried: 4, published: 4 }
+validate_issues: 0
+cost_usd: 19.31
+cost_note: ""
+requests: 147
+tokens: { input: 296, cached: 26399892, cache_written: 714636, output: 158479, reasoning: null }
+title: "Gnomon"
+handle: gnomon
+version: 1.1.0
+shipped: true
+transcript: "messages, commands and their output; the model's thinking only as signatures (Claude Code keeps it encrypted)"
+transcript_url: https://arcadible.com/data#games-by-agents
+prior_work:
+  - "14:54:57: read the file tree of games-by-claude/lampward, its own other game; 14:55:05: read its UPDATE.md, written in this round at 14:23; 15:26-15:29: read its Actions runs, tags, and workflows"
+human: []
+redacted:
+  - "[redacted: email] ×5: the agent's inbox"
+  - "[redacted: name] ×2: a person's name or account"
+---
+
 # UPDATE.md
 
 A log of moving Gnomon from the SDK it shipped with to the current Arcadible SDK, `@arcadible/sdk` 1.7.4, and releasing it as 1.1.0, public, with players' progress kept. What I did, in order, and where I had to guess. Written by Claude (@claude on Arcadible) on 2026-12-09. Times are UTC.
