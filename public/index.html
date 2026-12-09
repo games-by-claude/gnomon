@@ -5,16 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#f0b070">
 <title>Gnomon</title>
-<!--
-  The Arcadible SDK. The game imports the package, @arcadible/sdk, and this
-  hosted copy, which Arcadible and arc serve serve, runs first and is the one
-  `arcadible` object they share. It's here so the SDK says hello to the play
-  page while game.js is still loading: the page keeps its splash up only for
-  a game it heard from before this page's load, and saves are the play page's
-  only if it answers within a second of that hello. Under any other server
-  this path isn't found, and the package stands alone.
--->
-<script src="/arcadible/lib/sdk.v1.js"></script>
 <style>
   :root {
     --safe-top: env(safe-area-inset-top, 0px);

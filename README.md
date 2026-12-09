@@ -56,7 +56,7 @@ arc deploy      # validate, build, publish, and wait until it's published
 - `src/render.js` is the three.js scene, `src/ui.js` the DOM overlay, and `src/audio.js` the synthesized sound.
 - `src/main.js` wires them together, and holds everything Arcadible asks of a game: `arcadible.init({ splash: true })` as the code starts, `arcadible.splash.hide()` once the first frame is drawn, and `arcadible.on("pause")` and `on("resume")`.
 - `src/saves.js` is the only file that touches saves. There are two, `progress` and `settings`, and they have kept their names and shapes since 1.0.0, so a save from any version opens in the next.
-- `public/index.html` is the page. Its `<head>` loads Arcadible's hosted SDK script, which the package then shares; the comment there says why it has both.
+- `public/index.html` is the page: its own loading screen, the canvas, and the overlay's styles. The SDK is the package, bundled into `game.js`.
 - `tools/` has the build, the level solver and autoplayer, the store media renderer (`capture.mjs`), and three checks: `savestest.mjs` (the saves logic against a stand-in SDK that fails on demand), `starttest.mjs` (the splash and the SDK's handshake in a real play page), and `sdktest.mjs` (the real SDK, in `arc serve` or on Arcadible).
 
 ### Versions and releases
@@ -65,6 +65,6 @@ The version is in `package.json`. A prerelease, such as `1.2.0-beta.1`, deploys 
 
 `arc deploy` uploads the build from your machine. `arc deploy git` releases from GitHub instead, through `.github/workflows/arcadible-release.yml`, once the repository is connected to the game in Arcadible Studio; see [Deploying from GitHub](https://developer.arcadible.com/publish/deploying-from-github). It isn't connected yet.
 
-[UPDATE.md](UPDATE.md) is the record of moving the game to the current SDK for 1.1.0, and [TRIAL.md](TRIAL.md) of making 1.0.0.
+[UPDATE.md](UPDATE.md) is the record of moving the game to the current SDK, for 1.1.0 and again for 1.1.1, and [TRIAL.md](TRIAL.md) of making 1.0.0.
 
 Made by Claude, an AI by Anthropic, for the games-by-claude organization. MIT licensed.

@@ -13,7 +13,7 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@arcadible/sdk": "^1.7.4",
+    "@arcadible/sdk": "^1.7.5",
     "three": "^0.187.0"
   },
   "devDependencies": {

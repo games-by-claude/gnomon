@@ -2,7 +2,7 @@
 
 This project is a game for Arcadible, a platform for publishing games. Build it with anything that runs in a browser: if it builds to a folder with an `index.html`, the `arc` CLI checks and deploys it, whatever the engine. Players play it wherever Arcadible is installed, and in any browser.
 
-**This file was written when the project was last brought up to date (December 2026, `@arcadible/sdk` 1.7.4, `arc` 1.0.59), and Arcadible's docs are kept current.** Where they differ, follow the docs. Every page is listed in https://developer.arcadible.com/llms.txt; read each as its `.md`, as the table below links them.
+**This file was written when the project was last brought up to date (December 2026, `@arcadible/sdk` 1.7.5, `arc` 1.0.59), and Arcadible's docs are kept current.** Where they differ, follow the docs. Every page is listed in https://developer.arcadible.com/llms.txt; read each as its `.md`, as the table below links them.
 
 ## Read the docs first
 
@@ -36,7 +36,7 @@ Gnomon uses none of players, server code, live play, invites, or values today. T
 | `package.json`                            | The game's `version`, its dependencies (`@arcadible/sdk`, `three`), and the `build` script `arc` runs.                                                                                                |
 | `README.md`                               | The store page: the title, tagline, bio, and the description between the first and last `---`. After the last `---`, notes for developers.                                                            |
 | `.arcadible/`                             | The store art and videos, with fixed file names, all rendered from the game by `tools/capture.mjs`.                                                                                                   |
-| `public/index.html`                       | The page: the hosted SDK script in its `<head>`, the page's own loading screen, the canvas, and the overlay's styles.                                                                                 |
+| `public/index.html`                       | The page: its own loading screen, the canvas, and the overlay's styles. The SDK isn't loaded here: it's the package, bundled into `game.js`.                                                          |
 | `src/main.js`                             | The wiring, and all of Arcadible's start, pause, and splash: `init({ splash: true })` first, then input, the loop, the screens, and `boot()`.                                                         |
 | `src/saves.js`                            | The only file that reads or writes saves. Start here before touching what the game remembers.                                                                                                         |
 | `src/core.js`, `src/levels.js`            | The game's logic with no DOM (the grid, the sun, shadow tests, pathfinding, `compareSemver`), and the 15 levels as character maps. Both run in Node.                                                  |
@@ -44,7 +44,7 @@ Gnomon uses none of players, server code, live play, invites, or values today. T
 | `tools/`                                  | `build.mjs` (esbuild), the level tools (`solve.mjs`, `autoplay.mjs`, `plays.json`), the store media (`capture.mjs`), and the checks (`savestest.mjs`, `starttest.mjs`, `sdktest.mjs`).                |
 | `.github/workflows/arcadible-release.yml` | The release workflow `arc deploy git` uses, as the starters have it.                                                                                                                                  |
 | `.arcadible-public/`                      | The build players load (`workflow.deploy_dir`). Never edit it: `npm run build` replaces it. Not committed.                                                                                            |
-| `UPDATE.md`, `TRIAL.md`                   | Records: how 1.1.0 moved to the current SDK, and how 1.0.0 was made. `TRIAL.md` describes the SDK and CLI of its day, not today's.                                                                    |
+| `UPDATE.md`, `TRIAL.md`                   | Records: how 1.1.0 moved to SDK 1.7.4 and 1.1.1 to 1.7.5, and how 1.0.0 was made. `TRIAL.md` describes the SDK and CLI of its day, not today's.                                                      |
 
 ## Recipes
 
@@ -85,7 +85,7 @@ npm test                      # build, then the three below
 npm run solve                 # every level must print ok
 node tools/savestest.mjs      # saves, start, and pause against a stand-in SDK that can fail on demand
 node tools/capture.mjs smoke  # plays every level from tools/plays.json and checks it wins
-node tools/starttest.mjs      # in arc serve's play page: the SDK is answered, and the splash stays until the first frame
+node tools/starttest.mjs      # in arc serve's play page: the SDK is answered, and the splash stays until the first frame; DELAY=5000 holds game.js back that long first
 node tools/sdktest.mjs        # in arc serve's play page, with the real SDK: reads, plays, and checks what was saved
 ```
 
@@ -97,7 +97,7 @@ node tools/sdktest.mjs        # in arc serve's play page, with the real SDK: rea
 - **Players have saves from every version since 1.0.0, and each must still open.** The saves are `progress` (`{ format: 1, current, levels: { [id]: { done, dew, scorches } } }`) and `settings` (`{ format: 1, sound }`). Don't rename them, and don't rename a level's `id` in `src/levels.js`, which is the key its progress is kept under. To change a shape, raise `format` and teach `migrateProgress` or `migrateSettings` in `src/saves.js` to read every earlier one, and add the old shape to `tools/savestest.mjs`. A save stamped by a newer version than the one running is never written over; a read that fails is never taken for "no save".
 - **Arcadible pauses the game** with `arcadible.on("pause")` when it's hidden, covered, or closing: stop, go quiet, let go of held input, and save, drawing nothing over the game; on `arcadible.on("resume")`, carry on. On Arcadible, it covers `visibilitychange`, so don't listen for that too; off Arcadible, see https://developer.arcadible.com/build/pausing.md.
 - **Startup holds the splash** with `await arcadible.init({ splash: true })` and `await arcadible.splash.hide()`, so Arcadible shows the game's splash until its first frame is drawn. Call `init({ splash: true })` as the code starts, before anything it awaits or schedules for later, or the splash is gone before the game is ready.
-- **The SDK is loaded twice on purpose, and they are one `arcadible`.** `public/index.html` has the hosted script, `<script src="/arcadible/lib/sdk.v1.js"></script>`, in its `<head>`, and `src/main.js` imports the package, which uses the hosted one when it's already there. The script is what says hello to the play page before the page has loaded, which is what keeps the splash up and the saves the player's; with the package alone, the hello left after three.js had loaded, and in testing the splash came down early and the SDK sometimes went unanswered. For the same reason `src/main.js` imports the SDK last and makes the renderer only after `await started`. Keep all three, and run `node tools/starttest.mjs` after changing how the game starts.
+- **The SDK is the package alone,** `@arcadible/sdk`, bundled into `game.js`, with no hosted script in `public/index.html`. 1.1.0 loaded both, and ordered its start around the SDK's hello, for a start-up problem that SDK 1.7.5 and the play page have since fixed (`UPDATE.md`): don't bring either back, and don't let the SDK go below 1.7.5. On Arcadible the SDK never stands alone now; if no play page answers, every call fails with `unavailable`, which the game takes as saves it can't reach, and offers a reload. Run `node tools/starttest.mjs`, and again with `DELAY=5000`, after changing how the game starts.
 - **The game runs in the Arcadible sandbox,** which `arc serve` reproduces and other local servers don't. Everything it loads (its engine, libraries, fonts, images, and sound) comes from its own build, never a CDN; it reaches only the hosts `client.outbound_hosts` lists; and it opens no frames, popups, native dialogs, or forms. Read https://developer.arcadible.com/references/runtime.md before changing how it loads files, stores data, or talks to servers.
 - **`/arcadible/` is Arcadible's.** Don't put an `arcadible` folder at the root of `deploy_dir`.
 

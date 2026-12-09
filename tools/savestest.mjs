@@ -54,7 +54,7 @@ function standIn(opts) {
   const infoOf = (name) => (fake.store[name] ? { name, version: fake.store[name].version, savedAt: fake.store[name].savedAt } : null);
   globalThis.__fake = fake;
   globalThis.arcadible = {
-    version: "1.7.4",
+    version: "1.7.5",
     get build() {
       return fake.build;
     },
@@ -191,6 +191,20 @@ const done = (text, id) => JSON.parse(text).levels[id]?.done === true;
   await settle(page, 500);
   s = await look(page);
   check("once they load, nothing is lost", s.held.current === 4 && done(s.progress, "dawn-4") && done(s.progress, "dawn-1") && JSON.parse(s.progress).levels["dawn-4"].dew === 3, s);
+  await page.close();
+}
+
+// 2b. On Arcadible, a play page that never answers: the SDK (1.7.5 and
+//     later) fails every call and has no facts, rather than standing alone.
+{
+  const page = await open({ store: old(), build: null, where: null, failRead: "unavailable" });
+  let s = await look(page);
+  const reload = await page.evaluate(() => document.querySelector("#ui .toast:not(.hidden) button")?.textContent ?? null);
+  check("no play page: the title says Play, and offers a reload", s.title === "Play" && s.error === "unavailable" && /Reload to try again/.test(s.toast || "") && reload === "Reload", { ...s, reload });
+  await play(page, 0);
+  s = await look(page);
+  check("no play page: playing writes nothing", s.writes.length === 0 && s.progress === OLD_PROGRESS, s);
+  check("no page errors", page.errors.length === 0, page.errors);
   await page.close();
 }
 

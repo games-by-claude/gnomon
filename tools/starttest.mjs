@@ -1,17 +1,20 @@
 // Checks how the game starts inside a play page, a fresh browser each run:
-//   - the play page answers the SDK (saves.where is "game", not "build"), and
+//   - the play page answers the SDK (saves.where is "game", not "build" or
+//     null, and there's a build), and
 //   - Arcadible's splash stays up until the game says its first frame is drawn.
-// Both depend on the SDK's hello reaching the play page early (see the note
-// in public/index.html and at the top of src/main.js), and a slow start is
-// exactly where they break, so this runs in software WebGL, which is slow.
+// Since SDK 1.7.5 neither depends on how soon the bundle starts, and this is
+// what says so: it runs in software WebGL, which is slow, and with DELAY it
+// holds game.js back by that many milliseconds, a slow network's worth.
 //
 //   arc serve --no-build &   then   node tools/starttest.mjs
+//   DELAY=5000 node tools/starttest.mjs
 //   node tools/starttest.mjs https://play.arcadible.com/gnomon:staging/ arcadible.io [runs]
 import puppeteer from "puppeteer-core";
 
 const url = process.argv[2] || "http://localhost:4100/";
 const frameMatch = process.argv[3] || "127.0.0.1";
 const runs = Number(process.argv[4] || 5);
+const delay = Number(process.env.DELAY || 0);
 let failures = 0;
 
 for (let run = 1; run <= runs; run++) {
@@ -45,8 +48,16 @@ for (let run = 1; run <= runs; run++) {
       };
     }
   });
+  if (delay) {
+    await page.setRequestInterception(true);
+    page.on("request", (request) => {
+      if (!/\/game\.js(\?|$)/.test(request.url())) return void request.continue();
+      console.log(`  holding game.js back ${delay} ms`);
+      setTimeout(() => request.continue(), delay);
+    });
+  }
   await page.goto(url, { waitUntil: "load" });
-  await new Promise((r) => setTimeout(r, 8000));
+  await new Promise((r) => setTimeout(r, 8000 + delay));
   const frame = page.frames().find((f) => f !== page.mainFrame() && f.url().includes(frameMatch));
   const facts = frame ? await frame.evaluate(() => ({ where: arcadible.saves.where, build: arcadible.build, sdk: arcadible.version, mode: __gnomon.state.mode })).catch((e) => ({ error: e.message })) : { error: "no game frame" };
   const at = (text) => {

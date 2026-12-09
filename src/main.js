@@ -1,16 +1,12 @@
 // Gnomon: wiring. Arcadible's start, pause, and saves, then input, the loop,
 // progress, and the screens.
+import { arcadible } from "@arcadible/sdk";
 import { Game, TURN_SPEED, TILT_SPEED } from "./core.js";
 import { LEVELS, CHAPTERS } from "./levels.js";
 import { View } from "./render.js";
 import { createUI } from "./ui.js";
 import { createAudio } from "./audio.js";
-// The SDK is imported last on purpose. It says hello to the play page as its
-// module runs, and stands alone if no answer comes within a second, so
-// nothing slow may run between that hello and the first `await` below:
-// three.js is evaluated before it, and the renderer is made after it.
 import { createSaves } from "./saves.js";
-import { arcadible } from "@arcadible/sdk";
 
 // Keep Arcadible's splash up until the first frame is drawn. This comes
 // first, before anything the code awaits or schedules for later.
@@ -60,8 +56,8 @@ const state = {
   winTimer: 0,
 };
 
-// The three.js renderer, made in boot(): creating it can take a while, and
-// the play page's answer to the SDK's hello mustn't wait behind it.
+// The three.js renderer, made in boot(), where a browser without WebGL is
+// caught and said.
 let view = null;
 const audio = createAudio();
 let saves = null;
@@ -366,39 +362,11 @@ function awaitSaves(wait = 2000) {
   }, wait);
 }
 
-// In a play page's frame, but no play page answered the SDK within its
-// second, so the game stands alone: it can't see the player's saves, and
-// what it saved would stay with this build. The SDK's own advice is that a
-// reload fixes it, so reload, once.
-const RELOADED = "gnomon.reloaded";
-function cutOff() {
-  return arcadible.saves.where === "build" && window.parent !== window;
-}
-function reloadOnce() {
-  try {
-    if (sessionStorage.getItem(RELOADED)) return false;
-    sessionStorage.setItem(RELOADED, "1");
-  } catch {
-    return false;
-  }
-  location.reload();
-  return true;
-}
-
 async function boot() {
-  // The run's facts are known: the build, and where saves are kept.
-  await started;
-  if (cutOff()) {
-    if (reloadOnce()) return;
-  } else {
-    try {
-      sessionStorage.removeItem(RELOADED);
-    } catch {
-      /* no session storage: nothing to clear */
-    }
-  }
   // Without WebGL this throws, and the failure below is shown.
   view = new View(canvas);
+  // The run's facts are known: the build, and where saves are kept.
+  await started;
   saves = await createSaves({ onProblem: onSaveProblem });
   arcadible.splash.progress(0.5);
   ui = createUI({
@@ -439,10 +407,12 @@ async function boot() {
   await arcadible.splash.hide();
 
   if (saves.error) {
-    ui.toast("Couldn't load your progress yet, so nothing is saved over it. Gnomon will keep trying.", { ms: 9000 });
+    // With no build either, no play page answered the SDK at all: on
+    // Arcadible it then fails every call for as long as this page is open,
+    // and its own advice is to reload.
+    if (arcadible.build === null) ui.toast("Gnomon couldn't reach your saved progress, so nothing is saved over it. Reload to try again.", { action: "Reload", ms: 0, onAction: () => location.reload() });
+    else ui.toast("Couldn't load your progress yet, so nothing is saved over it. Gnomon will keep trying.", { ms: 9000 });
     awaitSaves();
-  } else if (cutOff()) {
-    ui.toast("Gnomon couldn't reach your saved progress. Reload to try again.", { action: "Reload", ms: 0, onAction: () => location.reload() });
   } else if (saves.where === "memory") {
     ui.toast("This browser won't keep your progress after you close the game.", { ms: 9000 });
   } else if (saves.readOnly) {
