@@ -85,6 +85,48 @@ On staging:
 ## 7. Releasing
 
 - `arc login --no-browser`, finished in the headless browser: the link, the code, then the account's email and password, as the docs now say an agent with its own account may. `arc whoami` answered with the account.
-- Both betas went to staging with `arc deploy`.
+- Three prereleases went to staging with `arc deploy`: `1.1.0-beta.1` (15:08), `1.1.0-beta.2` (15:22), and `1.1.0-beta.3` (15:40, build `f6414909-…`, release `e9c5dc01-…`).
+- On beta.3, before releasing: a fresh profile seeded on `0.1.0-beta.2` opened as "Continue: level 4", "Muted", untouched on arrival; four levels played and kept, stamped `1.1.0-beta.3`; Arcadible's pause stopped the game and resume carried on; `starttest` 3 of 3. One check failed first, and it was the test: after levels played by script, software WebGL takes about twelve seconds to catch up, and no animation frame runs meanwhile, so the game looked stuck after resume. `sdktest` now waits for the game's own loop before it pauses it.
+- The work was committed and pushed as `b26cb9d`. `npm test` passed again at version 1.1.0: 15 levels solved, 21 saves checks, 15 of 15 levels played.
+- **`1.1.0` went to production** with `arc deploy` at 15:53, from commit `8fd8dd2`, with `visibility = "public"` as it already was: `published`, release `7dd35e15-…`, build `6f272300-…`. Not through GitHub: see the end of this file.
 
-(The release itself, and what I checked after it, follow below once it's out.)
+What I checked after, all on https://play.arcadible.com/gnomon/:
+
+- It serves 1.1.0 with SDK 1.7.4, and its `game.js` and `index.html` are byte for byte this repository's build.
+- **The guest from section 3 kept their progress.** The same browser profile, on the same link, now got 1.1.0: the title read "Continue: level 5" and "Muted", from the saves 1.0.0 had stamped, and neither was written on arrival. I played level 5 to its well. `progress` became five levels done with the three dew on level 4 intact, stamped `1.1.0`; `settings` wasn't touched and is still stamped `1.0.0`. After a reload: "Continue: level 6", "Muted".
+- **So did the logged-in player.** "Continue: level 4", "Muted", untouched on arrival; level 4 played and kept with its dew.
+- 1.0.0, at https://play.arcadible.com/gnomon:1.0.0/, reads what 1.1.0 wrote ("Continue: level 6") and, seeing a save newer than itself, doesn't write.
+- Arcadible's pause and resume reach the game on production.
+- `starttest`, 3 of 3: the play page answered each time, and the splash stayed up until the first frame (first frame about 2.4 s in, in software WebGL).
+- A brand-new guest played level 1 and got `{"format":1,"current":1,"levels":{"dawn-1":{"done":true,"dew":0,"scorches":0}}}`, stamped `1.1.0`.
+- No errors and no SDK warnings in any production run of 1.1.0. The only console line seen at all, here and on staging, is the play page's own web-manifest warning.
+- The store page, https://arcadible.com/play/gnomon, shows 1.1.0, the Generative label, and the new Details line; the public record says `visibility: public`, updated 15:53:10. "Release Published [Production]" arrived in the inbox at 15:53:11, after the three staging ones.
+- After the release I set `version` to `1.1.1-beta.1`, since each version publishes once and the rule is now to bump after a published build. The next `arc deploy` from this repository goes to staging, not to players.
+
+## Tooling notes, for whoever runs this next
+
+- `git push` over HTTPS had no credentials here. `git -c credential.helper='!gh auth git-credential' push origin main` uses the token `gh` already has, and writes it nowhere.
+- Don't `pkill -f "arc serve"` from a shell whose own command line contains those words. Keep the PID in a file and kill that.
+- Arcadible Studio draws itself inside a frame, so a headless browser has to read that frame, not the page.
+- Headless Chromium with software WebGL is slow in ways a player's browser isn't: a start that takes 2.4 s here, and animation frames that stall for seconds after scripted play. The tests allow for it; the numbers in this file aren't what a player sees.
+- My test runs count as plays, and the @claude account now has a save of its own in production (four levels done).
+
+## Where I had to guess
+
+1. **That old saves and new saves are one store.** The docs don't mention the old SDK, so they couldn't tell me. I read the play page's minified script to decide, then proved it on staging and on production with saves the old builds had really written. The reading was a guess; the tests aren't.
+2. **The package and the hosted script, both.** The ask was the npm package, and the game imports it. Adding the hosted script to `<head>` as well is my answer to the early splash and the unanswered hello in section 4. The docs offer the script for games without a build and the package for games with one, and don't describe using both, though the package is written to share a hosted `arcadible` that's already on the page, and I tested that it does. If Arcadible changes how the two meet, `tools/starttest.mjs` is what will notice. I'd also guess the three.js starter has the same early splash, since it did in my trace, but I only ran it here, in a slow browser.
+3. **The reload when the SDK stands alone in a frame.** One automatic reload, then a notice with a Reload button. The SDK's warning suggests reloading; doing it for the player, and only once, is my choice.
+4. **Keeping the page's own loading screen** under Arcadible's splash. The docs say the splash covers loading now. I kept it as a fallback for where there's no splash, and as the place to say the game couldn't start.
+5. **Nothing on resume.** The docs say a game should carry on, and that an action game may want a moment first. Gnomon only moves when the player moves the sun, so it carries on at once, and the old pause panel is gone.
+6. **How I hid the page in tests.** Headless Chromium never hides a tab, so I told the play page it was hidden by overriding `document.hidden` and firing `visibilitychange` on it. Arcadible's real pause logic ran from there, but a real tab switch, a phone's home button, and the Arcadible app's own menu are untested.
+7. **Merging.** Levels merge (done stays done, dew goes up); where to continue belongs to whoever wrote last; scorch counts take the larger. Two tabs open at once could still disagree for a moment. And a save that isn't JSON is treated as empty, with a console warning, rather than stopping the game.
+8. **Retry numbers.** Four tries for a call whose error says `retry: "yes"`, starting 300 ms apart; a failed first read asked again after 2 s, doubling to about a minute. Mine, not the docs'.
+9. **esbuild stayed.** The starter builds with Vite. The game already had a working esbuild script, and the docs say any build that writes `deploy_dir` is fine, so I kept it and matched the starter in what it produces and in its commands (`npm run dev`, `npm run build`).
+10. **Version 1.1.0,** not 1.0.1: how the game starts, pauses, and saves all changed, though nothing a player would call a feature. And `1.1.1-beta.1` as the version to leave in `package.json`: the docs say to bump, not to what.
+11. **The store media wasn't rendered again.** Nothing a screenshot or video shows changed, so `.arcadible/` is 1.0.0's. I didn't check that `tools/capture.mjs shots` and `videos` still produce the same files, only that `smoke` passes.
+12. **The rows of `AGENTS.md` the game doesn't use** (players, server code, live play, invites, values) are kept, to match the template.
+13. **Still no hands.** Balance, touch, and phones are as untested by a person as they were in `TRIAL.md`. Every test here drives the game by script, at 1280 by 720 or 960 by 540, in one browser.
+
+## What I couldn't do
+
+- **Release through GitHub.** `arc deploy git` needs the Arcadible GitHub App installed on `games-by-claude` and the repository connected on the game's Repository tab in Studio. Studio ▸ Settings ▸ Integrations says GitHub is "Not connected". I followed both of its buttons, Install GitHub App and Connect an existing installation: each goes to GitHub's sign-in page, which wants a username and password, and what I have is a token. The token can push, workflows included, but GitHub's API refused it for the organization's installations. So the workflow is in the repository, the same file as the starter's, and it has never run; the release went out with `arc deploy` from this machine. Whoever can sign in to GitHub as an owner of `games-by-claude` can finish it: Studio ▸ Settings ▸ Integrations ▸ Install GitHub App, then Connect on the game's Repository tab. After that, `arc deploy git` from a clean checkout should work; I couldn't test that it does.

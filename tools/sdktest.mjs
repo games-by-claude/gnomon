@@ -8,6 +8,8 @@
 //
 //   --levels N      play the first N levels (default 1), each to its well
 //   --check-only    only report what the game loaded; play and write nothing
+//   --continue      play on from the level the save continues at, as a
+//                   returning player would, and leave the sound as it is
 //   --pause         also hide the play page and check the game stops and saves
 //   PROFILE=dir     keep the browser's storage in dir between runs, to test
 //                   that a save from one deployed version opens in the next
@@ -24,6 +26,7 @@ const URL = positional[0] || "http://localhost:4100/";
 const FRAME = positional[1] || "127.0.0.1";
 const CHECK_ONLY = flags.has("--check-only");
 const PAUSE = flags.has("--pause");
+const CONTINUE = flags.has("--continue");
 const LEVELS = args.includes("--levels") ? Number(args[args.indexOf("--levels") + 1]) : 1;
 
 const PLAYS = JSON.parse(readFileSync(new globalThis.URL("./plays.json", import.meta.url), "utf8"));
@@ -114,12 +117,13 @@ try {
   console.log("frame:", f.url());
   console.log("boot:", JSON.stringify(await report(f), null, 2));
   if (!CHECK_ONLY) {
-    for (let i = 0; i < LEVELS; i++) await play(f, i);
+    const first = CONTINUE ? await f.evaluate(() => __gnomon.saves().progress.current) : 0;
+    for (let i = first; i < first + LEVELS; i++) await play(f, i);
     await f.evaluate(() => {
       __gnomon.setManual(false);
       __gnomon.showTitle();
     });
-    await f.evaluate(() => document.querySelector('#ui .screen:not(.hidden) button[aria-pressed]').click());
+    if (!CONTINUE) await f.evaluate(() => document.querySelector('#ui .screen:not(.hidden) button[aria-pressed]').click());
     await sleep(800);
     console.log("after play:", JSON.stringify((await report(f)).kept, null, 2));
 
